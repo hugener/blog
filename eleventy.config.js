@@ -1,5 +1,5 @@
 import { IdAttributePlugin, InputPathToUrlTransformPlugin, HtmlBasePlugin } from "@11ty/eleventy";
-import { feedPlugin } from "@11ty/eleventy-plugin-rss";
+import pluginRss from "@11ty/eleventy-plugin-rss";
 import pluginSyntaxHighlight from "@11ty/eleventy-plugin-syntaxhighlight";
 import pluginNavigation from "@11ty/eleventy-navigation";
 import { eleventyImageTransformPlugin } from "@11ty/eleventy-img";
@@ -20,7 +20,7 @@ export default async function(eleventyConfig) {
 		}
 	});
 
-	eleventyConfig.addPassthroughCopy("content/blog/**/*.{jpg,png,gif,svg,webp}");
+	eleventyConfig.addPassthroughCopy("content/blog/**/*.{jpg,png,gif,svg,webp,mp4}");
 
 	// Copy the contents of the `public` folder to the output folder
 	// For example, `./public/css/` ends up in `_site/css/`
@@ -36,7 +36,7 @@ export default async function(eleventyConfig) {
 	// Watch CSS files
 	eleventyConfig.addWatchTarget("css/**/*.css");
 	// Watch images for the image pipeline.
-	eleventyConfig.addWatchTarget("content/**/*.{svg,webp,png,jpg,jpeg,gif}");
+	eleventyConfig.addWatchTarget("content/**/*.{svg,webp,png,jpg,jpeg,gif,mp4}");
 
 	// Per-page bundles, see https://github.com/11ty/eleventy-plugin-bundle
 	// Bundle <style> content and adds a {% css %} paired shortcode
@@ -63,30 +63,8 @@ export default async function(eleventyConfig) {
 	eleventyConfig.addPlugin(HtmlBasePlugin);
 	eleventyConfig.addPlugin(InputPathToUrlTransformPlugin);
 
-	eleventyConfig.addPlugin(feedPlugin, {
-		type: "atom", // or "rss", "json"
-		outputPath: "/feed/feed.xml",
-		stylesheet: "pretty-atom-feed.xsl",
-		templateData: {
-			eleventyNavigation: {
-				key: "Feed",
-				order: 4
-			}
-		},
-		collection: {
-			name: "posts",
-			limit: 10,
-		},
-		metadata: {
-			language: "en",
-			title: "Sundew's blog",
-			subtitle: "This is a longer description about your blog.",
-			base: "https://blog.sundew.dev",
-			author: {
-				name: "Kim Hugener-Ohlsen"
-			}
-		}
-	});
+	// Feed filters (dateToRfc3339 etc.); the Atom template is content/feed/feed.njk
+	eleventyConfig.addPlugin(pluginRss);
 
 	// Image optimization: https://www.11ty.dev/docs/plugins/image/#eleventy-transform
 	eleventyConfig.addPlugin(eleventyImageTransformPlugin, {
@@ -108,6 +86,29 @@ export default async function(eleventyConfig) {
 			animated: true,
 		},
 	});
+
+	// eleventy-img writes image URLs as raw paths, so a post whose URL contains spaces
+	// (e.g. /blog/Revisiting the test automation pyramid/) gets srcset candidates that
+	// browsers cannot parse, and they fall back to the <img> PNG. Encode the spaces.
+	// Priority -2 runs after the image transform (-1) and before the URL callbacks (<base>).
+	eleventyConfig.htmlTransformer.addPosthtmlPlugin("html", function encodeImageUrlSpaces() {
+		const encode = url => url.replaceAll(" ", "%20");
+		return tree => {
+			tree.match([{ tag: "img" }, { tag: "source" }], node => {
+				if(node.attrs?.src) {
+					node.attrs.src = encode(node.attrs.src);
+				}
+				if(node.attrs?.srcset) {
+					// Candidates are "url" or "url <n>w|x", separated by ", "
+					node.attrs.srcset = node.attrs.srcset.split(/,\s+/).map(candidate => {
+						let [, url, descriptor] = candidate.trim().match(/^(.+?)(\s+\d+(?:\.\d+)?[wx])?$/);
+						return encode(url) + (descriptor || "");
+					}).join(", ");
+				}
+				return node;
+			});
+		};
+	}, { priority: -2 });
 
 	// Filters
 	eleventyConfig.addPlugin(pluginFilters);

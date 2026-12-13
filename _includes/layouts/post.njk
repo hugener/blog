@@ -6,6 +6,10 @@ layout: layouts/base.njk
     <div class="container">
       <div class="post-meta">
         <time datetime="{{ date | dateIso }}">{{ date | dateReadable }}</time>
+        {% if updated %}
+          <span class="post-meta-sep">·</span>
+          <span class="post-updated">Updated <time datetime="{{ updated | dateIso }}">{{ updated | dateReadable }}</time></span>
+        {% endif %}
         {% if tags %}
           <span class="post-meta-sep">·</span>
           <span class="post-tags">

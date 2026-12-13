@@ -1,0 +1,44 @@
+---
+# Atom feed. Replaces the virtual template of feedPlugin so entries can carry
+# <published> (from `date`) and <updated> (from `updated`, falling back to `date`).
+permalink: /feed/feed.xml
+layout: false
+eleventyExcludeFromCollections: ["posts"]
+eleventyImport:
+  collections: ["posts"]
+eleventyNavigation:
+  key: Feed
+  order: 4
+feed:
+  title: "Sundew's blog"
+  subtitle: "This is a longer description about your blog."
+  base: "https://blog.sundew.dev"
+  language: en
+  author:
+    name: Kim Hugener-Ohlsen
+  limit: 10
+---
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet href="pretty-atom-feed.xsl" type="text/xsl"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ feed.language }}">
+  <title>{{ feed.title }}</title>
+  <subtitle>{{ feed.subtitle }}</subtitle>
+  <link href="{{ permalink | htmlBaseUrl(feed.base) }}" rel="self" />
+  <link href="{{ feed.base | addPathPrefixToFullUrl }}" />
+  <updated>{{ collections.posts | getNewestUpdatedDate | dateToRfc3339 }}</updated>
+  <id>{{ feed.base | addPathPrefixToFullUrl }}</id>
+  <author>
+    <name>{{ feed.author.name }}</name>
+  </author>
+  {%- for post in collections.posts | reverse | head(feed.limit) %}
+  {%- set absolutePostUrl %}{{ post.url | htmlBaseUrl(feed.base) }}{% endset %}
+  <entry>
+    <title>{{ post.data.title }}</title>
+    <link href="{{ absolutePostUrl }}" />
+    <published>{{ post.date | dateToRfc3339 }}</published>
+    <updated>{{ (post.data.updated or post.date) | dateToRfc3339 }}</updated>
+    <id>{{ absolutePostUrl }}</id>
+    <content type="html">{{ post.content | renderTransforms(post.data.page, feed.base) }}</content>
+  </entry>
+  {%- endfor %}
+</feed>

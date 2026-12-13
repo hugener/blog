@@ -346,14 +346,14 @@ a:hover { color: var(--color-accent-hover); text-decoration: underline; }
 .post-body a:hover { text-decoration-color: var(--color-accent-hover); }
 
 .post-body strong { font-weight: 500; }
-.post-body em { font-family: var(--font-serif); font-style: italic; }
+.post-body em { font-style: italic; }
 
 .post-body ul,
 .post-body ol {
   padding-left: 1.5em;
   margin-bottom: 1.5em;
-  font-size: 1.08rem;
-  line-height: 1.85;
+  font-size: 1rem;
+  line-height: 1.5;
 }
 .post-body li { margin-bottom: 0.4em; }
 
@@ -407,7 +407,8 @@ a:hover { color: var(--color-accent-hover); text-decoration: underline; }
 .post-body table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 1rem;
+  line-height: 1.5;
   margin: 2em 0;
 }
 .post-body th {

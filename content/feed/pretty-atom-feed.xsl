@@ -82,7 +82,10 @@ https://nicolas-hoizey.com/feeds/all.xml
         </a>
       </h3>
       <small class="text-gray">
-        Published: <xsl:value-of select="atom:updated" />
+        Published: <xsl:value-of select="atom:published" />
+        <xsl:if test="atom:updated != atom:published">
+          · Updated: <xsl:value-of select="atom:updated" />
+        </xsl:if>
       </small>
     </div>
   </xsl:template>

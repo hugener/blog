@@ -1,6 +1,7 @@
 ---
 title: Revisiting the test automation pyramid
 date: 2024-03-09
+updated: 2026-12-12
 tags: UI Automation, maintainable tests, BDD, test pyramid
 ---
 ## Introduction
@@ -82,7 +83,7 @@ This framework supports two execution modes:
 
 </figure>
 
-**Automation-IDs** are identifiers automatically generated and assigned to UI elements and derived from the either from Use Case operations or ViewModel operations those elements they trigger.
+**Automation-IDs** are identifiers automatically generated and assigned to UI elements and derived from either Use Case operations or ViewModel steps that those elements trigger.
 
 **Use Case mapping (Automation Metadata)** refers to information embedded directly within the application that describes the relationships between Automation-IDs and Use Case operations. By encoding this mapping at the architectural level, automation frameworks can interact with the application without relying on hardcoded element locators — eliminating a primary source of test brittleness.
 
@@ -94,7 +95,15 @@ The UI layer contains all state, interactions, and views needed to build a funct
 
 The Use Case layer rather represents the application's API and Use Cases do not map one-to-one to UI interactions. It instead represents what is possible in the application from a programmatic perspective, remaining agnostic to how these capabilities are surfaced in the UI. A clean abstraction from the UI layer is essential for producing stable tests.
 
-Another important aspect is that the Use Case layer, cannot depend on the UI layer at runtime. This means it cannot depend on an event to be triggered by the UI other than those caused by the user, because this will break running tests in Use Case mode. 
+*Updated 12 December 2026: added rules 2 and 3 and the related implication, and aligned the terms: the UI layer offers ViewModel steps and the Use Case layer offers Use Case operations.*
+
+For the UI layer and the Use Case layer to support independent execution, three rules apply:
+
+1.  **The Use Case layer cannot depend on the UI layer at runtime**: This means it cannot depend on an event to be triggered by the UI other than those caused by the user, because this will break running tests in Use Case mode.
+2.  **Only the UI layer may capture input or change context**: Modal dialogs, navigation and page switches, focus stealing, file pickers and blocking progress dialogs are triggered only by the UI layer, never in reaction to the Use Case layer.
+3.  **Open choices are declared in advance**: Use Case operations take every choice they need as input, so no operation requires a round trip through the UI. Where the UI asks the user, for example whether to overwrite an existing file, it passes the answer to the Use Case layer. An automated caller passes the same answer when it calls the Use Case operation.
+
+Together, these rules let automated callers use the Use Case layer while the UI is running, without the UI blocking them. In UI mode, every dialog is then the direct result of an interaction by the test runner.
 
 <figure style="text-align:center">
 
@@ -102,9 +111,9 @@ Another important aspect is that the Use Case layer, cannot depend on the UI lay
 
 </figure>
 
-The conceptual diagram below shows that the application can be implemented through the Model-View-ViewModel (MVVM) pattern, where the models offer various steps. These steps are mapped in the ViewModel, where they are prepared for presentation in the view.
+The conceptual diagram below shows that the application can be implemented through the Model-View-ViewModel (MVVM) pattern, where the models offer various operations. These operations are mapped to UI steps in the ViewModel, where they are prepared for presentation in the view.
 
-Use Cases are not modelled as explicit system components but instead emerge through user interactions with the View.
+Use Cases are not modeled as explicit system components but instead emerge through user interactions with the View.
 
 <figure style="text-align:center">
 
@@ -115,13 +124,14 @@ Use Cases are not modelled as explicit system components but instead emerge thro
 ## Implications
 
 *   No one-to-one mapping exists between the model API and the steps exposed by the ViewModel. Consequently, multiple steps through the View and ViewModels may correspond to a single API call on the model.
-*   Automatic assignment of Automation-IDs requires that both Steps and API endpoints be uniquely identifiable, with Automation-IDs derived from these identifiers.
+*   Likewise, a Use Case operation takes as parameters every choice the UI may ask for interactively, so one Use Case operation can carry more input than any single UI interaction.
+*   Automatic assignment of Automation-IDs requires that both steps and API endpoints be uniquely identifiable, with Automation-IDs derived from these identifiers.
 
 ### Limitations
 
 The concept does introduce some limitations
 
-*   **Complete code coverage cannot be achieved**: Since tests can only be expressed through the Use Case layer, UI paths where a single Use Case step is accessible from multiple UI entry points cannot be tested without specifying exact UI navigation. However, specifying explicit UI paths contradicts the goal of maintaining UI-agnostic tests.
+*   **Complete code coverage cannot be achieved**: Since tests can only be expressed through the Use Case layer, UI paths where a single Use Case operation is accessible from multiple UI entry points cannot be tested without specifying exact UI navigation. However, specifying explicit UI paths contradicts the goal of maintaining UI-agnostic tests.
     
     ➡️ From a user experience perspective, whether providing multiple pathways to identical functionality constitutes good design remains debatable.
     
@@ -164,13 +174,13 @@ Cohn, M. (2010). Succeeding with Agile Software Development Using Scrum. Addison
 
 <a id="Introducing%20BDD"></a>
 Introducing BDD  
-North, D. (2006). Introducing BDD. https://dannorth.net/introducing-bdd
+North, D. (2006). Introducing BDD. <https://dannorth.net/introducing-bdd>
 
 
 <a id="Static%20vs%20Unit%20vs%20Integration%20vs%20E2E"></a>
 Static vs Unit vs Integration vs E2E Testing for Frontend Apps  
-Dodds, K. C. (2021). Static vs Unit vs Integration vs E2E Testing for Frontend Apps. kentcdodds.com. https://kentcdodds.com/blog/static-vs-unit-vs-integration-vs-e2e-tests
+Dodds, K. C. (2021). Static vs Unit vs Integration vs E2E Testing for Frontend Apps. kentcdodds.com. <https://kentcdodds.com/blog/static-vs-unit-vs-integration-vs-e2e-tests>
 
 <a id="Test%20Contra-variance"></a>
 Test Contra-variance  
-Martin, R. C. (2017). Clean Coder Blog https://blog.cleancoder.com/uncle-bob/2017/10/03/TestContravariance.html
+Martin, R. C. (2017). Clean Coder Blog <https://blog.cleancoder.com/uncle-bob/2017/10/03/TestContravariance.html>

@@ -11,6 +11,14 @@ export default function(eleventyConfig) {
 		return DateTime.fromJSDate(dateObj, { zone: "utc" }).toFormat('yyyy-LL-dd');
 	});
 
+	// Newest of each item's `updated` (or `date`), for the feed's <updated>
+	eleventyConfig.addFilter("getNewestUpdatedDate", (collection) => {
+		if(!collection || !collection.length) {
+			return new Date();
+		}
+		return new Date(Math.max(...collection.map(item => item.data.updated || item.date)));
+	});
+
 	// Get the first `n` elements of a collection.
 	eleventyConfig.addFilter("head", (array, n) => {
 		if(!Array.isArray(array) || array.length === 0) {
